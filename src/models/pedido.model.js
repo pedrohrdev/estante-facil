@@ -44,10 +44,10 @@ const pedidoSchema = new mongoose.Schema(
         },
         itens: {
             type: [itemPedidoSchema],
-            validate: {
-                validater: (lista) => lista.length > 0,
-                message: 'O pedido deve conter pelo menos um item.'
-            }
+            validate: [
+                (lista) => lista.length > 0,
+                'O pedido deve conter pelo menos um item.'
+            ]
         },
         status: {
             type: String,
@@ -55,7 +55,7 @@ const pedidoSchema = new mongoose.Schema(
                 values: ['pendente', 'pago', 'enviado', 'entregue', 'cancelado'],
                 message: 'Status inválido. Os status válidos são: pendente, pago, enviado, entregue, cancelado.'
             },
-            default: 'Pendente'
+            default: 'pendente'
         },
         // Valor em CENTAVOS
         subtotal: {
@@ -76,10 +76,10 @@ const pedidoSchema = new mongoose.Schema(
                 validator: Number.isInteger,
                 message: 'O total do pedido deve ser um número inteiro.'
             }
-        }
+        },
     },
     {
-        timestamps: true
+        timestamps: true,
     }
 );
 
