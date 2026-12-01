@@ -1,7 +1,7 @@
 import { 
     registrarUserService,
     loginUserService
-} from '../service/auth.services.js';
+} from '../service/auth.service.js';
 
 export async function registrarUserController(req, res, next) {
 

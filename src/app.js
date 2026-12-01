@@ -5,6 +5,7 @@ import livroRoutes from './routes/livro.routes.js';
 import estoqueRoutes from './routes/estoque.routes.js';
 import userRoutes from './routes/user.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import carrinhoRoutes from './routes/carrinho.routes.js';
 
 const app = express();
 
@@ -14,6 +15,7 @@ app.use(livroRoutes);
 app.use(estoqueRoutes);
 app.use(userRoutes);
 app.use(authRoutes);
+app.use(carrinhoRoutes);
 
 app.use(manipuladorDeErros);
 
