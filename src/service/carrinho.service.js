@@ -4,7 +4,7 @@ function precoParaCentavos(preco) {
     return Math.round(parseFloat(preco.toString()) * 100);
 }
 
-export async function calcularCarrinhoService(items) {
+export async function calcularCarrinhoService(items, session) {
 
     // Junta livros repetidos somando as quantidades
     const mapa = new Map();
@@ -17,9 +17,13 @@ export async function calcularCarrinhoService(items) {
     };
 
     // Busca todos os livros de uma vez só
-    const livros = await Livro.find(
+    const consultaLivros = Livro.find(
         { _id: { $in: [...mapa.keys()] }}
-    ).lean();
+    );
+    if (session) {
+        consultaLivros.session(session);
+    }
+    const livros = await consultaLivros.lean();
 
     // Monta cada item do carirnho
     const itensCalculados = [];
