@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowUpRight, BookOpen, LogOut, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ClipboardList, LogOut, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { BookCard } from './components/BookCard';
 import { Brand } from './components/Brand';
 import { CartDrawer } from './components/CartDrawer';
+import { OrdersPanel } from './components/OrdersPanel';
+import { profileFromToken } from './lib/auth';
 import {
   ApiError,
   calculateCart,
@@ -12,6 +14,7 @@ import {
   type Book,
   type CartCalculation,
   type SortField,
+  type UserProfile,
 } from './lib/api';
 import './App.css';
 
@@ -63,6 +66,12 @@ function readCart(): CartLine[] {
 function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem('estante-token'));
   const [email, setEmail] = useState(() => sessionStorage.getItem('estante-email') ?? '');
+  const [profile, setProfile] = useState<UserProfile | null>(() => {
+    const savedToken = sessionStorage.getItem('estante-token');
+    return savedToken ? profileFromToken(savedToken) : null;
+  });
+  const [activeView, setActiveView] = useState<'catalog' | 'orders'>('catalog');
+  const [ordersRefreshKey, setOrdersRefreshKey] = useState(0);
   const [books, setBooks] = useState<Book[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [pagination, setPagination] = useState({
@@ -210,6 +219,7 @@ function App() {
     sessionStorage.setItem('estante-email', userEmail);
     setToken(newToken);
     setEmail(userEmail);
+    setProfile(profileFromToken(newToken));
   }
 
   function handleLogout() {
@@ -217,6 +227,8 @@ function App() {
     sessionStorage.removeItem('estante-email');
     setToken(null);
     setEmail('');
+    setProfile(null);
+    setActiveView('catalog');
     setBooks([]);
     setCart([]);
     setCategories([]);
@@ -281,6 +293,7 @@ function App() {
       const order = await createOrder(token, cartItemsPayload);
       setCart([]);
       setCartOpen(false);
+      setOrdersRefreshKey((current) => current + 1);
       setNotice(`Pedido criado${order._id ? `: ${order._id.slice(-6)}` : ''}.`);
     } catch (error) {
       setCartCalculationState({
@@ -322,11 +335,49 @@ function App() {
 
       <header className="store-header">
         <Brand />
-        <nav className="main-navigation" aria-label="Navegação principal">
-          <a href="#catalogo">Catálogo</a>
-          <a href="#categorias">Categorias</a>
-        </nav>
+        {activeView === 'catalog' && (
+          <nav className="main-navigation" aria-label="Navegação principal">
+            <a href="#catalogo">Catálogo</a>
+            <a href="#categorias">Categorias</a>
+          </nav>
+        )}
         <div className="header-actions">
+          <button
+            type="button"
+            className="orders-button"
+            onClick={() =>
+              setActiveView((current) =>
+                current === 'catalog' ? 'orders' : 'catalog',
+              )
+            }
+            aria-label={
+              activeView === 'orders'
+                ? 'Voltar ao catálogo'
+                : profile === 'cliente'
+                  ? 'Abrir meus pedidos'
+                  : 'Abrir pedidos'
+            }
+            title={
+              activeView === 'orders'
+                ? 'Voltar ao catálogo'
+                : profile === 'cliente'
+                  ? 'Meus pedidos'
+                  : 'Pedidos'
+            }
+          >
+            {activeView === 'orders' ? (
+              <BookOpen size={17} strokeWidth={1.7} aria-hidden="true" />
+            ) : (
+              <ClipboardList size={17} strokeWidth={1.7} aria-hidden="true" />
+            )}
+            <span>
+              {activeView === 'orders'
+                ? 'Catálogo'
+                : profile === 'cliente'
+                  ? 'Meus pedidos'
+                  : 'Pedidos'}
+            </span>
+          </button>
           <button
             type="button"
             className="icon-button"
@@ -353,6 +404,15 @@ function App() {
       </header>
 
       <main id="catalogo" className="catalog-main">
+        {activeView === 'orders' ? (
+          <OrdersPanel
+            token={token}
+            profile={profile}
+            refreshKey={ordersRefreshKey}
+            onBackToCatalog={() => setActiveView('catalog')}
+          />
+        ) : (
+          <>
         <section className="catalog-intro" aria-labelledby="catalog-title">
           <div>
             <p className="eyebrow">HISTÓRIAS QUE FICAM COM VOCÊ</p>
@@ -505,6 +565,8 @@ function App() {
               Próxima
             </button>
           </nav>
+        )}
+          </>
         )}
       </main>
 

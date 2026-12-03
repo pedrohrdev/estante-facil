@@ -1,5 +1,6 @@
 export type DecimalValue = number | string | { $numberDecimal: string };
-export type SortField = 'titulo' | 'autor' | 'categoria' | 'editora' | 'anoEdicao';
+export type SortField =
+  'titulo' | 'autor' | 'categoria' | 'editora' | 'anoEdicao';
 
 export interface Book {
   _id: string;
@@ -55,11 +56,53 @@ export interface CreatedOrder {
   total: number;
 }
 
+export type UserProfile = 'cliente' | 'funcionario' | 'admin';
+export type OrderStatus =
+  'pendente' | 'pago' | 'enviado' | 'entregue' | 'cancelado';
+
+export interface OrderItem {
+  livro: string;
+  titulo: string;
+  quantidade: number;
+  precoUnitario: number;
+}
+
+export interface OrderCustomer {
+  _id: string;
+  nome: string;
+  email: string;
+}
+
+export interface Order {
+  _id: string;
+  cliente: string | OrderCustomer | null;
+  itens: OrderItem[];
+  status: OrderStatus;
+  subtotal: number;
+  total: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrdersResponse {
+  message: string;
+  pedidos: Order[];
+  paginacao: {
+    paginaAtual: number;
+    itensPorPagina: number;
+    totalPedidos: number;
+    totalPaginas: number;
+  };
+}
+
 interface RequestOptions extends RequestInit {
   token?: string;
 }
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(
+  /\/$/,
+  '',
+);
 
 export class ApiError extends Error {
   readonly status: number;
@@ -71,7 +114,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
   const { token, ...init } = options;
   const headers = new Headers(init.headers);
 
@@ -145,10 +191,17 @@ export function listBooks(
   if (filters.search) params.set('busca', filters.search);
   if (filters.category) params.set('categoria', filters.category);
 
-  return request<BooksResponse>(`/livros?${params.toString()}`, { token, signal });
+  return request<BooksResponse>(`/livros?${params.toString()}`, {
+    token,
+    signal,
+  });
 }
 
-export function calculateCart(token: string, items: CartRequestItem[], signal?: AbortSignal) {
+export function calculateCart(
+  token: string,
+  items: CartRequestItem[],
+  signal?: AbortSignal,
+) {
   return request<CartCalculation>('/carrinho/calcular', {
     method: 'POST',
     token,
@@ -163,4 +216,38 @@ export function createOrder(token: string, items: CartRequestItem[]) {
     token,
     body: JSON.stringify({ items }),
   });
+}
+
+export function listOrders(
+  token: string,
+  profile: UserProfile,
+  filters: { status: OrderStatus | ''; page: number; limit: number },
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    page: String(filters.page),
+    limit: String(filters.limit),
+  });
+  if (filters.status) params.set('status', filters.status);
+
+  const path = profile === 'cliente' ? '/pedidos/meus-pedidos' : '/pedidos';
+  return request<OrdersResponse>(`${path}?${params.toString()}`, {
+    token,
+    signal,
+  });
+}
+
+export function updateOrderStatus(
+  token: string,
+  orderId: string,
+  status: OrderStatus,
+) {
+  return request<{ message: string; pedido: Order }>(
+    `/pedidos/${orderId}/status`,
+    {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify({ status }),
+    },
+  );
 }

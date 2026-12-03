@@ -4,6 +4,74 @@ import Pedido from "../models/pedido.model.js";
 import { calcularCarrinhoService } from "./carrinho.service.js";
 import NaoEncontrado from "../errors/NaoEncontrado.js";
 import ErroConflito from "../errors/ErroConflito.js";
+import { transicaoStatusPermitida } from "../utils/pedido.js";
+
+export async function listarPedidosService({
+    clienteId,
+    status,
+    page,
+    limit,
+    incluirCliente = false
+}) {
+    const filtros = {};
+
+    if (clienteId) filtros.cliente = clienteId;
+    if (status) filtros.status = status;
+
+    const skip = (page - 1) * limit;
+    const consultaPedidos = Pedido.find(filtros)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit);
+    if (incluirCliente) {
+        consultaPedidos.populate('cliente', 'nome email');
+    }
+
+    const [pedidos, totalPedidos] = await Promise.all([
+        consultaPedidos,
+        Pedido.countDocuments(filtros)
+    ]);
+
+    return {
+        pedidos,
+        paginacao: {
+            paginaAtual: page,
+            itensPorPagina: limit,
+            totalPedidos,
+            totalPaginas: Math.ceil(totalPedidos / limit)
+        }
+    };
+}
+
+export async function atualizarStatusPedidoService(pedidoId, proximoStatus) {
+    const pedidoAtual = await Pedido.findById(pedidoId).select('status');
+
+    if (!pedidoAtual) {
+        throw new NaoEncontrado('O pedido não foi encontrado.');
+    }
+
+    if (!transicaoStatusPermitida(pedidoAtual.status, proximoStatus)) {
+        throw new ErroConflito(
+            `Não é permitida a transição de ${pedidoAtual.status} para ${proximoStatus}.`
+        );
+    }
+
+    const pedidoAtualizado = await Pedido.findOneAndUpdate(
+        { _id: pedidoId, status: pedidoAtual.status },
+        { $set: { status: proximoStatus } },
+        { new: true, runValidators: true }
+    );
+
+    if (!pedidoAtualizado) {
+        const pedidoExiste = await Pedido.exists({ _id: pedidoId });
+        if (!pedidoExiste) {
+            throw new NaoEncontrado('O pedido não foi encontrado.');
+        }
+        throw new ErroConflito('O pedido foi atualizado por outra operação. Consulte o status atual e tente novamente.');
+    }
+
+    return pedidoAtualizado;
+}
 
 export async function criarPedidoService(clienteId, items) {
     const session = await mongoose.startSession();

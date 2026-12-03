@@ -55,6 +55,7 @@
 .main-navigation a:hover { color: var(--forest); }
 .header-actions { display: flex; align-items: center; gap: 20px; }
 .icon-button,
+.orders-button,
 .account-button,
 .bag-button,
 .sort-direction {
@@ -69,6 +70,8 @@
   cursor: pointer;
 }
 .icon-button { width: 38px; }
+.orders-button { min-width: 38px; color: var(--forest); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.orders-button:hover { color: var(--forest-dark); }
 .bag-button,
 .account-button { font-size: 12px; font-weight: 600; }
 .bag-count {
@@ -498,6 +501,9 @@
   .header-actions { gap: 7px; }
   .bag-button { gap: 5px; font-size: 11px; }
   .bag-count { min-width: 18px; height: 18px; }
+  .bag-button > span:first-of-type,
+  .orders-button span { display: none; }
+  .orders-button { width: 30px; min-width: 30px; }
   .catalog-main { width: calc(100% - 28px); }
   .catalog-intro { padding-top: 34px; }
   .catalog-intro h1 { font-size: 60px; }

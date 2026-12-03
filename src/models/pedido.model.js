@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { STATUS_PEDIDO } from '../utils/pedido.js';
 
 const itemPedidoSchema = new mongoose.Schema(
     {
@@ -52,7 +53,7 @@ const pedidoSchema = new mongoose.Schema(
         status: {
             type: String,
             enum: {
-                values: ['pendente', 'pago', 'enviado', 'entregue', 'cancelado'],
+                values: STATUS_PEDIDO,
                 message: 'Status inválido. Os status válidos são: pendente, pago, enviado, entregue, cancelado.'
             },
             default: 'pendente'
