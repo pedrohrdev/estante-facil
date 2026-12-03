@@ -1,9 +1,6 @@
 import Livro from '../models/livro.model.js';
 import NaoEncontrado from '../errors/NaoEncontrado.js';
-
-function escaparRegex(texto) {
-    return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+import { criarRegexBusca } from '../utils/busca.js';
 
 export async function criarLivroController(req, res, next) {
 
@@ -65,7 +62,7 @@ export async function listarLivrosController(req, res, next) {
         }
 
         if (typeof busca === 'string' && busca.trim()) {
-            const termo = new RegExp(escaparRegex(busca.trim()), 'i');
+            const termo = criarRegexBusca(busca.trim());
             filtros.$or = [
                 { titulo: termo },
                 { autor: termo },

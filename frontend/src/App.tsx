@@ -193,6 +193,18 @@ function App() {
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
+  useEffect(() => {
+    const search = searchDraft.trim();
+    if (search === filters.search) return;
+
+    const timeout = window.setTimeout(() => {
+      setFilters((current) =>
+        current.search === search ? current : { ...current, search, page: 1 },
+      );
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [filters.search, searchDraft]);
+
   function handleLogin(newToken: string, userEmail: string) {
     sessionStorage.setItem('estante-token', newToken);
     sessionStorage.setItem('estante-email', userEmail);
@@ -208,6 +220,7 @@ function App() {
     setBooks([]);
     setCart([]);
     setCategories([]);
+    setSearchDraft('');
     setFilters({ search: '', category: '', sortBy: 'titulo', order: 'asc', page: 1 });
   }
 
