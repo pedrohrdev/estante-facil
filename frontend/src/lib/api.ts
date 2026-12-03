@@ -1,0 +1,166 @@
+export type DecimalValue = number | string | { $numberDecimal: string };
+export type SortField = 'titulo' | 'autor' | 'categoria' | 'editora' | 'anoEdicao';
+
+export interface Book {
+  _id: string;
+  titulo: string;
+  preco: DecimalValue;
+  descricao: string;
+  categoria: string;
+  editora?: string;
+  formato: string;
+  paginas?: number;
+  anoEdicao?: number;
+  dimensao?: string;
+  autor: string;
+  isbn: string;
+  estoque: number;
+}
+
+export interface BooksResponse {
+  message: string;
+  livros: Book[];
+  paginacao: {
+    paginaAtual: number;
+    itensPorPagina: number;
+    totalLivros: number;
+    totalPaginas: number;
+  };
+}
+
+export interface CartRequestItem {
+  livroId: string;
+  quantidade: number;
+}
+
+export interface CalculatedCartLine {
+  livroId: string;
+  titulo?: string;
+  precoUnitario?: number;
+  quantidade: number;
+  totalDoItem?: number;
+  disponivel: boolean;
+  problema?: 'LIVRO_NAO_ENCONTRADO' | 'ESTOQUE_INSUFICIENTE' | string;
+}
+
+export interface CartCalculation {
+  itens: CalculatedCartLine[];
+  subtotal: number;
+  total: number;
+  valido: boolean;
+}
+
+export interface CreatedOrder {
+  _id?: string;
+  total: number;
+}
+
+interface RequestOptions extends RequestInit {
+  token?: string;
+}
+
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { token, ...init } = options;
+  const headers = new Headers(init.headers);
+
+  if (init.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch(`${apiBaseUrl}${path}`, { ...init, headers });
+  const responseText = await response.text();
+  let payload: unknown = null;
+
+  if (responseText) {
+    try {
+      payload = JSON.parse(responseText);
+    } catch {
+      if (response.ok) {
+        throw new Error('A API retornou uma resposta que não é JSON válido.');
+      }
+    }
+  }
+
+  if (!response.ok) {
+    const data =
+      typeof payload === 'object' && payload !== null
+        ? (payload as Record<string, unknown>)
+        : {};
+    const message =
+      (typeof data.mensagem === 'string' && data.mensagem) ||
+      (typeof data.message === 'string' && data.message) ||
+      `A solicitação falhou (HTTP ${response.status}).`;
+    throw new ApiError(message, response.status);
+  }
+
+  return payload as T;
+}
+
+export function login(email: string, senha: string) {
+  return request<{ message: string; token: string }>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, senha }),
+  });
+}
+
+export function register(nome: string, email: string, senha: string) {
+  return request<{ message: string }>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ nome, email, senha }),
+  });
+}
+
+export function listBooks(
+  token: string,
+  filters: {
+    search: string;
+    category: string;
+    sortBy: SortField;
+    order: 'asc' | 'desc';
+    page: number;
+  },
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    page: String(filters.page),
+    limit: '12',
+    sortBy: filters.sortBy,
+    order: filters.order,
+  });
+  if (filters.search) params.set('busca', filters.search);
+  if (filters.category) params.set('categoria', filters.category);
+
+  return request<BooksResponse>(`/livros?${params.toString()}`, { token, signal });
+}
+
+export function calculateCart(token: string, items: CartRequestItem[], signal?: AbortSignal) {
+  return request<CartCalculation>('/carrinho/calcular', {
+    method: 'POST',
+    token,
+    signal,
+    body: JSON.stringify({ items }),
+  });
+}
+
+export function createOrder(token: string, items: CartRequestItem[]) {
+  return request<CreatedOrder>('/pedidos', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ items }),
+  });
+}
