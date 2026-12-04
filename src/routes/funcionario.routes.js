@@ -2,7 +2,7 @@
 import express from 'express';
 
 import { autenticar, autorizar } from '../middlewares/auth.middleware.js';
-import { criarFuncionarioController, listarFuncionariosController, atualizarFuncionarioController, deletarFuncionarioController } from '../controllers/funcionario.controllers.js';
+import { criarFuncionarioController, listarFuncionariosController, atualizarFuncionarioController, deletarFuncionarioController } from '../controllers/funcionario.controller.js';
 
 const router = express.Router();
 

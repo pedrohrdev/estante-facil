@@ -1,7 +1,7 @@
 import express from 'express';
 
 import { autenticar, autorizar } from '../middlewares/auth.middleware.js';
-import { criarLivroController, listarLivrosController, buscarLivroPorIdController, atualizarLivroController, deletarLivroController } from '../controllers/livro.controllers.js';
+import { criarLivroController, listarLivrosController, buscarLivroPorIdController, atualizarLivroController, deletarLivroController } from '../controllers/livro.controller.js';
 
 const router = express.Router();
 
