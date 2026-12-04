@@ -5,7 +5,7 @@ import {
     entradaEstoqueController,
     saidaEstoqueController,
     consultarLivroEspecificoController
-} from '../controllers/estoque.controllers.js';
+} from '../controllers/estoque.controller.js';
 
 const router = express.Router();
 

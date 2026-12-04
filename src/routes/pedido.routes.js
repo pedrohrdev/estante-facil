@@ -5,7 +5,7 @@ import {
     criarPedidoController,
     listarMeusPedidosController,
     listarPedidosController
-} from '../controllers/pedido.controllers.js';
+} from '../controllers/pedido.controller.js';
 
 const router = express.Router();
 

@@ -6,9 +6,10 @@ interface BookCardProps {
   book: Book;
   index: number;
   onAdd: (book: Book) => void;
+  canAddToCart?: boolean;
 }
 
-export function BookCard({ book, index, onAdd }: BookCardProps) {
+export function BookCard({ book, index, onAdd, canAddToCart = true }: BookCardProps) {
   return (
     <article className="book-card">
       <div className={`book-stage book-stage-${index % 5}`}>
@@ -27,19 +28,23 @@ export function BookCard({ book, index, onAdd }: BookCardProps) {
           <div>
             <p className="book-price">{formatBookPrice(book)}</p>
             <p className={`stock-label ${book.estoque > 0 ? '' : 'stock-empty'}`}>
-              {book.estoque > 0 ? 'Em estoque' : 'Esgotado'}
+              {book.estoque > 0
+                ? `${book.estoque} ${book.estoque === 1 ? 'unidade' : 'unidades'}`
+                : 'Sem estoque'}
             </p>
           </div>
-          <button
-            type="button"
-            className="add-book-button"
-            onClick={() => onAdd(book)}
-            disabled={book.estoque < 1}
-            aria-label={`Adicionar ${book.titulo} à sacola`}
-            title={book.estoque > 0 ? 'Adicionar à sacola' : 'Livro esgotado'}
-          >
-            <ShoppingBag size={17} strokeWidth={1.8} />
-          </button>
+          {canAddToCart && (
+            <button
+              type="button"
+              className="add-book-button"
+              onClick={() => onAdd(book)}
+              disabled={book.estoque < 1}
+              aria-label={`Adicionar ${book.titulo} à sacola`}
+              title={book.estoque > 0 ? 'Adicionar à sacola' : 'Livro esgotado'}
+            >
+              <ShoppingBag size={17} strokeWidth={1.8} />
+            </button>
+          )}
         </div>
       </div>
     </article>

@@ -27,7 +27,7 @@ export async function registrarUserService(nome, email, senha) {
 export async function loginUserService(email, senha) {
 
     // Buscar user pelo email
-    const userExiste = await User.findOne({ email: email }).select('+senha');
+    const userExiste = await User.findOne({ email: email }).select('+senha +tokenVersion');
 
     if(!userExiste) {
         throw new NaoAutorizado('E-mail ou senha inválidos.')
@@ -44,6 +44,7 @@ export async function loginUserService(email, senha) {
             // Informações que serão armazenadas no token
             id: userExiste.id,
             perfil: userExiste.perfil,
+            tokenVersion: userExiste.tokenVersion ?? 0,
         },
         process.env.JWT_SECRET,
         { expiresIn: '1h' }

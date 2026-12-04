@@ -1,7 +1,7 @@
 import express from 'express';
 
 import { autenticar, autorizar } from '../middlewares/auth.middleware.js';
-import { calcularCarrinhoController } from '../controllers/carrinho.controllers.js';
+import { calcularCarrinhoController } from '../controllers/carrinho.controller.js';
 
 const router = express.Router();
 

@@ -18,6 +18,17 @@ export interface Book {
   estoque: number;
 }
 
+export interface InventoryBook {
+  _id: string;
+  titulo: string;
+  estoque: number;
+}
+
+export interface InventoryResponse {
+  message: string;
+  livro: InventoryBook;
+}
+
 export interface BooksResponse {
   message: string;
   livros: Book[];
@@ -56,9 +67,54 @@ export interface CreatedOrder {
   total: number;
 }
 
-export type UserProfile = 'cliente' | 'funcionario' | 'admin';
+export type UserProfile = 'cliente' | 'funcionario' | 'admin' | 'dono';
 export type OrderStatus =
   'pendente' | 'pago' | 'enviado' | 'entregue' | 'cancelado';
+
+export interface Employee {
+  id?: string;
+  _id?: string;
+  nome: string;
+  email: string;
+  perfil: 'funcionario';
+}
+
+export interface Customer {
+  _id: string;
+  nome: string;
+  email: string;
+  perfil: 'cliente';
+  ativo: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CustomersResponse {
+  message?: string;
+  clientes?: Customer[];
+  paginacao?: {
+    paginaAtual: number;
+    itensPorPagina: number;
+    totalClientes: number;
+    totalPaginas: number;
+  };
+}
+
+export interface EmployeesResponse {
+  message: string;
+  funcionarios: Employee[];
+  'pagina\u00e7\u00e3o': {
+    paginaAtual: number;
+    itensPorPagina: number;
+    totalFuncionarios: number;
+    totalPaginas: number;
+  };
+}
+
+export interface CreatedEmployeeResponse {
+  message: string;
+  funcionario: Employee;
+}
 
 export interface OrderItem {
   livro: string;
@@ -114,6 +170,38 @@ export class ApiError extends Error {
   }
 }
 
+export const SESSION_EXPIRED_EVENT = 'estante:session-expired';
+
+function getApiErrorMessage(payload: unknown, status: number): string {
+  const data =
+    typeof payload === 'object' && payload !== null
+      ? (payload as Record<string, unknown>)
+      : {};
+  const directMessage =
+    (typeof data.mensagem === 'string' && data.mensagem) ||
+    (typeof data.message === 'string' && data.message);
+
+  if (directMessage) return directMessage;
+
+  const validationMessages = Array.isArray(data.errors)
+    ? data.errors.flatMap((error) => {
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'mensagem' in error &&
+          typeof error.mensagem === 'string'
+        ) {
+          return [error.mensagem];
+        }
+        return [];
+      })
+    : [];
+
+  return validationMessages.length > 0
+    ? validationMessages.join('\n')
+    : `A solicitação falhou (HTTP ${status}).`;
+}
+
 async function request<T>(
   path: string,
   options: RequestOptions = {},
@@ -143,14 +231,16 @@ async function request<T>(
   }
 
   if (!response.ok) {
-    const data =
-      typeof payload === 'object' && payload !== null
-        ? (payload as Record<string, unknown>)
-        : {};
-    const message =
-      (typeof data.mensagem === 'string' && data.mensagem) ||
-      (typeof data.message === 'string' && data.message) ||
-      `A solicitação falhou (HTTP ${response.status}).`;
+    const message = getApiErrorMessage(payload, response.status);
+
+    if (response.status === 401 && token && typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent(SESSION_EXPIRED_EVENT, {
+          detail: { token, message },
+        }),
+      );
+    }
+
     throw new ApiError(message, response.status);
   }
 
@@ -169,6 +259,119 @@ export function register(nome: string, email: string, senha: string) {
     method: 'POST',
     body: JSON.stringify({ nome, email, senha }),
   });
+}
+
+export function createEmployee(
+  token: string,
+  employee: { nome: string; email: string; senha: string },
+) {
+  return request<CreatedEmployeeResponse>('/funcionarios', {
+    method: 'POST',
+    token,
+    body: JSON.stringify(employee),
+  });
+}
+
+export function updateEmployee(
+  token: string,
+  employeeId: string,
+  employee: { nome: string; email: string; senha?: string },
+) {
+  return request<CreatedEmployeeResponse>(
+    `/funcionarios/${encodeURIComponent(employeeId)}`,
+    {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(employee),
+    },
+  );
+}
+
+export function deleteEmployee(token: string, employeeId: string) {
+  return request<{ message: string }>(
+    `/funcionarios/${encodeURIComponent(employeeId)}`,
+    {
+      method: 'DELETE',
+      token,
+    },
+  );
+}
+
+export function listEmployees(
+  token: string,
+  filters: {
+    page: number;
+    limit: number;
+    sortBy: 'nome' | 'email';
+    order: 'asc' | 'desc';
+  },
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    page: String(filters.page),
+    limit: String(filters.limit),
+    sortBy: filters.sortBy,
+    order: filters.order,
+  });
+
+  return request<EmployeesResponse>(`/funcionarios?${params.toString()}`, {
+    token,
+    signal,
+  });
+}
+
+export function listCustomers(
+  token: string,
+  filters: { page: number; limit: number; search: string },
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    page: String(filters.page),
+    limit: String(filters.limit),
+  });
+  if (filters.search) params.set('busca', filters.search);
+
+  return request<Customer[] | CustomersResponse>(`/clientes?${params.toString()}`, {
+    token,
+    signal,
+  });
+}
+
+export function getCustomer(token: string, customerId: string, signal?: AbortSignal) {
+  return request<Customer | { message?: string; cliente: Customer }>(
+    `/clientes/${encodeURIComponent(customerId)}`,
+    { token, signal },
+  );
+}
+
+export function updateCustomer(
+  token: string,
+  customerId: string,
+  customer: { nome: string; email: string },
+) {
+  return request<{ message: string; cliente: Customer }>(
+    `/clientes/${encodeURIComponent(customerId)}`,
+    {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify(customer),
+    },
+  );
+}
+
+export function setCustomerActive(
+  token: string,
+  customerId: string,
+  ativo: boolean,
+) {
+  return request<{ message: string; cliente?: Customer }>(
+    `/clientes/${encodeURIComponent(customerId)}/ativo`,
+    {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify({ ativo }),
+    },
+  );
 }
 
 export function listBooks(
@@ -194,6 +397,23 @@ export function listBooks(
   return request<BooksResponse>(`/livros?${params.toString()}`, {
     token,
     signal,
+  });
+}
+
+export function listInventory(token: string, signal?: AbortSignal) {
+  return request<InventoryBook[]>('/estoque', { token, signal });
+}
+
+export function adjustInventory(
+  token: string,
+  bookId: string,
+  quantity: number,
+  action: 'entry' | 'removal',
+) {
+  return request<InventoryResponse>(`/estoque/${encodeURIComponent(bookId)}`, {
+    method: action === 'entry' ? 'POST' : 'PATCH',
+    token,
+    body: JSON.stringify({ quantidade: quantity }),
   });
 }
 
