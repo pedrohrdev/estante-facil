@@ -61,10 +61,22 @@ export type OrderStatus =
   'pendente' | 'pago' | 'enviado' | 'entregue' | 'cancelado';
 
 export interface Employee {
-  id: string;
+  id?: string;
+  _id?: string;
   nome: string;
   email: string;
   perfil: 'funcionario';
+}
+
+export interface EmployeesResponse {
+  message: string;
+  funcionarios: Employee[];
+  'pagina\u00e7\u00e3o': {
+    paginaAtual: number;
+    itensPorPagina: number;
+    totalFuncionarios: number;
+    totalPaginas: number;
+  };
 }
 
 export interface CreatedEmployeeResponse {
@@ -191,6 +203,29 @@ export function createEmployee(
     method: 'POST',
     token,
     body: JSON.stringify(employee),
+  });
+}
+
+export function listEmployees(
+  token: string,
+  filters: {
+    page: number;
+    limit: number;
+    sortBy: 'nome' | 'email';
+    order: 'asc' | 'desc';
+  },
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    page: String(filters.page),
+    limit: String(filters.limit),
+    sortBy: filters.sortBy,
+    order: filters.order,
+  });
+
+  return request<EmployeesResponse>(`/funcionarios?${params.toString()}`, {
+    token,
+    signal,
   });
 }
 

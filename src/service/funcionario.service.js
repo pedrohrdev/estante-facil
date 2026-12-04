@@ -1,7 +1,7 @@
 import User from '../models/user.model.js';
 import RecursoJaCadastrado from '../errors/RecursoJaCadastrado.js';
 
-export default async function criarFuncionarioService({ nome, email, senha, perfil }) {
+export async function criarFuncionarioService({ nome, email, senha, perfil }) {
     
     // Precisamos retornar o perfil de funcionario como funcionario, mesmo que o usuario tente criar um funcionario com perfil de admin ou dono.
     perfil = 'funcionario';
@@ -24,6 +24,31 @@ export default async function criarFuncionarioService({ nome, email, senha, perf
         nome: funcionarioCriado.nome,
         email: funcionarioCriado.email,
         perfil: funcionarioCriado.perfil   
+    }
+
+};
+
+export async function listarFuncionariosService({ skip, limit, ordenacao }) {
+
+    const [funcionarios, totalFuncionarios] = await Promise.all([
+        User.find({ perfil: 'funcionario' })
+            .sort(ordenacao)
+            .skip(skip)
+            .limit(limit),
+        User.countDocuments({ perfil: 'funcionario' })
+    ]);
+
+    const totalPaginas = Math.ceil(totalFuncionarios / limit);
+
+    return {
+        message: 'Funcionários listados com sucesso!',
+        funcionarios,
+        paginação: {
+            paginaAtual: Math.floor(skip / limit) + 1,
+            itensPorPagina: limit,
+            totalFuncionarios,
+            totalPaginas
+        }
     }
 
 }

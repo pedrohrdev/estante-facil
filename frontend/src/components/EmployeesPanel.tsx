@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from 'react';
-import { UserPlus } from 'lucide-react';
-import { ApiError, createEmployee, type Employee } from '../lib/api';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ChevronLeft, ChevronRight, RefreshCw, UserPlus } from 'lucide-react';
+import { ApiError, createEmployee, listEmployees, type Employee } from '../lib/api';
 import './EmployeesPanel.css';
+
+const EMPLOYEE_PAGE_SIZE = 10;
 
 interface EmployeesPanelProps {
   token: string;
@@ -15,6 +17,55 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
   const [error, setError] = useState('');
   const [createdEmployee, setCreatedEmployee] = useState<Employee | null>(null);
   const [successMessage, setSuccessMessage] = useState('');
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [loadingEmployees, setLoadingEmployees] = useState(true);
+  const [listError, setListError] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalEmployees, setTotalEmployees] = useState(0);
+  const [sortBy, setSortBy] = useState<'nome' | 'email'>('nome');
+  const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+  const [reloadCount, setReloadCount] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    async function loadEmployees() {
+      setLoadingEmployees(true);
+      setListError('');
+
+      try {
+        const response = await listEmployees(
+          token,
+          { page, limit: EMPLOYEE_PAGE_SIZE, sortBy, order },
+          controller.signal,
+        );
+        if (!active) return;
+
+        setEmployees(response.funcionarios);
+        setTotalPages(response['pagina\u00e7\u00e3o'].totalPaginas);
+        setTotalEmployees(response['pagina\u00e7\u00e3o'].totalFuncionarios);
+      } catch (requestError) {
+        if (!active) return;
+        setListError(
+          requestError instanceof ApiError
+            ? `${requestError.message} (HTTP ${requestError.status})`
+            : requestError instanceof Error
+              ? requestError.message
+              : 'Não foi possível carregar os funcionários.',
+        );
+      } finally {
+        if (active) setLoadingEmployees(false);
+      }
+    }
+
+    void loadEmployees();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [order, page, reloadCount, sortBy, token]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,6 +81,8 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
       setNome('');
       setEmail('');
       setSenha('');
+      setPage(1);
+      setReloadCount((current) => current + 1);
     } catch (requestError) {
       setError(
         requestError instanceof ApiError
@@ -145,6 +198,107 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
           </p>
         </aside>
       </div>
+
+      <section className="employees-list-section" aria-labelledby="employees-list-title">
+        <header className="employees-list-heading">
+          <div>
+            <h2 id="employees-list-title">Equipe cadastrada</h2>
+            <p>
+              {totalEmployees} {totalEmployees === 1 ? 'funcionário' : 'funcionários'}
+            </p>
+          </div>
+          <div className="employees-list-tools">
+            <label>
+              <span className="visually-hidden">Ordenar funcionários por</span>
+              <select
+                value={sortBy}
+                onChange={(event) => {
+                  setPage(1);
+                  setSortBy(event.target.value as 'nome' | 'email');
+                }}
+              >
+                <option value="nome">Nome</option>
+                <option value="email">E-mail</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              className="employees-refresh"
+              onClick={() => setReloadCount((current) => current + 1)}
+              disabled={loadingEmployees}
+              aria-label="Atualizar lista de funcionários"
+            >
+              <RefreshCw size={16} aria-hidden="true" />
+              <span>Atualizar</span>
+            </button>
+            <button
+              type="button"
+              className="employees-order"
+              onClick={() => setOrder((current) => current === 'asc' ? 'desc' : 'asc')}
+              aria-label={order === 'asc' ? 'Ordenação crescente; mudar para decrescente' : 'Ordenação decrescente; mudar para crescente'}
+              title={order === 'asc' ? 'Ordem crescente' : 'Ordem decrescente'}
+            >
+              {order === 'asc' ? 'A–Z' : 'Z–A'}
+            </button>
+          </div>
+        </header>
+
+        {listError && (
+          <div className="employees-list-error" role="alert">
+            <p>{listError}</p>
+            <button type="button" onClick={() => setReloadCount((current) => current + 1)}>
+              Tentar novamente
+            </button>
+          </div>
+        )}
+
+        {loadingEmployees ? (
+          <div className="employees-list-loading" aria-busy="true" aria-label="Carregando funcionários">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div className="employee-skeleton" key={index} />
+            ))}
+          </div>
+        ) : listError ? null : employees.length > 0 ? (
+          <ul className="employees-list">
+            {employees.map((employee) => (
+              <li className="employee-record" key={employee._id ?? employee.id ?? employee.email}>
+                <div className="employee-identity">
+                  <strong>{employee.nome}</strong>
+                  <span>{employee.email}</span>
+                </div>
+                <span className="employee-profile">Funcionário</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="employees-list-empty" role="status">
+            <h3>Nenhum funcionário cadastrado</h3>
+            <p>Quando você cadastrar alguém da equipe, essa pessoa aparecerá aqui.</p>
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <nav className="employees-pagination" aria-label="Paginação dos funcionários">
+            <button
+              type="button"
+              onClick={() => setPage((current) => current - 1)}
+              disabled={page <= 1 || loadingEmployees}
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+              Anterior
+            </button>
+            <span>Página {page} de {totalPages}</span>
+            <button
+              type="button"
+              onClick={() => setPage((current) => current + 1)}
+              disabled={page >= totalPages || loadingEmployees}
+            >
+              Próxima
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </nav>
+        )}
+      </section>
     </section>
   );
 }

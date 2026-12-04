@@ -1,6 +1,6 @@
-import  criarFuncionarioService from '../service/funcionario.service.js';
+import { criarFuncionarioService, listarFuncionariosService } from '../service/funcionario.service.js';
 
-export default async function criarFuncionarioController(req, res, next) {
+export async function criarFuncionarioController(req, res, next) {
 
     try {
 
@@ -20,9 +20,31 @@ export default async function criarFuncionarioController(req, res, next) {
 
 };
 
-// export async function listarFuncionariosController(req, res) {
+export async function listarFuncionariosController(req, res, next) {
 
-// };
+    try {
+
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const sortBy = req.query.sortBy || 'nome';
+        const order = req.query.order === 'desc' ? -1 : 1;
+
+        const skip = (page - 1) * limit;
+        const ordenacao = { [sortBy]: order };
+
+        const { message, funcionarios, paginação } = await listarFuncionariosService({ skip, limit, ordenacao });
+
+        return res.status(200).json({
+            message,
+            funcionarios,
+            paginação
+        });
+
+    } catch(erro) {
+        next(erro)
+    }
+
+};
 
 // export async function buscarFuncionarioController(req, res) {
 
