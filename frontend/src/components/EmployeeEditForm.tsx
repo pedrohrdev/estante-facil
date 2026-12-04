@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ApiError, updateEmployee, type Employee } from '../lib/api';
+import { updateEmployee, type Employee } from '../lib/api';
 
 interface EmployeeEditFormProps {
   employee: Employee;
@@ -41,11 +41,9 @@ export function EmployeeEditForm({
       onUpdated(response.message);
     } catch (requestError) {
       setError(
-        requestError instanceof ApiError
-          ? `${requestError.message} (HTTP ${requestError.status})`
-          : requestError instanceof Error
-            ? requestError.message
-            : 'Não foi possível atualizar o funcionário.',
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível atualizar o funcionário.',
       );
     } finally {
       setLoading(false);

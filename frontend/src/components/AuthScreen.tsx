@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, BookOpen, Check } from 'lucide-react';
-import { ApiError, login, register } from '../lib/api';
+import { login, register } from '../lib/api';
 import { Brand } from './Brand';
 
 interface AuthScreenProps {
@@ -39,15 +39,11 @@ export function AuthScreen({ onLogin, notice }: AuthScreenProps) {
         onLogin(result.token, email.trim());
       }
     } catch (requestError) {
-      if (requestError instanceof ApiError && requestError.status === 409) {
-        setError('Este e-mail já está cadastrado. Tente entrar na sua conta.');
-      } else {
-        setError(
-          requestError instanceof Error
-            ? requestError.message
-            : 'Não foi possível concluir a solicitação.',
-        );
-      }
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível concluir a solicitação.',
+      );
     } finally {
       setLoading(false);
     }

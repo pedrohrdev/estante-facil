@@ -8,7 +8,6 @@ import { EmployeesPanel } from './components/EmployeesPanel';
 import { OrdersPanel } from './components/OrdersPanel';
 import { profileFromToken } from './lib/auth';
 import {
-  ApiError,
   calculateCart,
   createOrder,
   listBooks,
@@ -162,10 +161,6 @@ function App() {
       } catch (error) {
         if (!active) return;
 
-        if (error instanceof ApiError && error.status === 401) {
-          handleLogout();
-          return;
-        }
         setCatalogError(error instanceof Error ? error.message : 'Não foi possível carregar os livros.');
       } finally {
         if (active) setLoadingBooks(false);
@@ -245,13 +240,14 @@ function App() {
 
   useEffect(() => {
     function handleSessionExpired(event: Event) {
-      const expiredToken = (event as CustomEvent<{ token?: string }>).detail?.token;
+      const { token: expiredToken, message } =
+        (event as CustomEvent<{ token?: string; message?: string }>).detail ?? {};
       if (!expiredToken || sessionStorage.getItem('estante-token') !== expiredToken) {
         return;
       }
 
       handleLogout();
-      setAuthNotice('Sua sessão expirou ou deixou de ser válida. Entre novamente.');
+      setAuthNotice(message || 'Sua sessão expirou ou deixou de ser válida.');
     }
 
     window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);

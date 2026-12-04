@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, RefreshCw, Trash2, UserPlus } from 'lucide-react';
-import { ApiError, createEmployee, deleteEmployee, listEmployees, type Employee } from '../lib/api';
+import { createEmployee, deleteEmployee, listEmployees, type Employee } from '../lib/api';
 import { EmployeeEditForm } from './EmployeeEditForm';
 import './EmployeesPanel.css';
 
@@ -56,11 +56,9 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
       } catch (requestError) {
         if (!active) return;
         setListError(
-          requestError instanceof ApiError
-            ? `${requestError.message} (HTTP ${requestError.status})`
-            : requestError instanceof Error
-              ? requestError.message
-              : 'Não foi possível carregar os funcionários.',
+          requestError instanceof Error
+            ? requestError.message
+            : 'Não foi possível carregar os funcionários.',
         );
       } finally {
         if (active) setLoadingEmployees(false);
@@ -92,11 +90,9 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
       setReloadCount((current) => current + 1);
     } catch (requestError) {
       setError(
-        requestError instanceof ApiError
-          ? `${requestError.message} (HTTP ${requestError.status})`
-          : requestError instanceof Error
-            ? requestError.message
-            : 'Não foi possível cadastrar o funcionário.',
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível cadastrar o funcionário.',
       );
     } finally {
       setLoading(false);
@@ -135,11 +131,9 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
       }
     } catch (requestError) {
       setDeleteError(
-        requestError instanceof ApiError
-          ? `${requestError.message} (HTTP ${requestError.status})`
-          : requestError instanceof Error
-            ? requestError.message
-            : 'Não foi possível excluir o funcionário.',
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível excluir o funcionário.',
       );
     } finally {
       setDeletingId(null);

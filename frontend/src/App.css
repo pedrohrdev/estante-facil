@@ -450,7 +450,7 @@
 .form-field input { width: 100%; min-height: 42px; padding: 0 11px; border: 1px solid #d9ded9; border-radius: 0; background: #fff; color: var(--ink); font-size: 13px; }
 .form-field input:focus { border-color: #73937e; }
 .form-field small { color: var(--muted); font-size: 10px; font-weight: 400; }
-.form-feedback { padding: 11px 12px; margin: 12px 0; font-size: 12px; line-height: 1.45; }
+.form-feedback { padding: 11px 12px; margin: 12px 0; font-size: 12px; line-height: 1.45; white-space: pre-line; }
 .form-success { color: #28523b; background: #eaf3ec; }
 .auth-submit { width: 100%; margin-top: 20px; }
 .auth-switch { display: flex; justify-content: center; gap: 5px; margin: 16px 0 0; color: #6d756f; font-size: 11px; }

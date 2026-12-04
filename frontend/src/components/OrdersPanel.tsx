@@ -8,7 +8,6 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import {
-  ApiError,
   listOrders,
   updateOrderStatus,
   type Order,
@@ -103,11 +102,9 @@ export function OrdersPanel({
       } catch (requestError) {
         if (!active) return;
         setError(
-          requestError instanceof ApiError && requestError.status === 401
-            ? 'Sua sessão expirou. Saia da conta e entre novamente.'
-            : requestError instanceof Error
-              ? requestError.message
-              : 'Não foi possível carregar os pedidos.',
+          requestError instanceof Error
+            ? requestError.message
+            : 'Não foi possível carregar os pedidos.',
         );
       } finally {
         if (active) setLoading(false);

@@ -140,6 +140,36 @@ export class ApiError extends Error {
 
 export const SESSION_EXPIRED_EVENT = 'estante:session-expired';
 
+function getApiErrorMessage(payload: unknown, status: number): string {
+  const data =
+    typeof payload === 'object' && payload !== null
+      ? (payload as Record<string, unknown>)
+      : {};
+  const directMessage =
+    (typeof data.mensagem === 'string' && data.mensagem) ||
+    (typeof data.message === 'string' && data.message);
+
+  if (directMessage) return directMessage;
+
+  const validationMessages = Array.isArray(data.errors)
+    ? data.errors.flatMap((error) => {
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'mensagem' in error &&
+          typeof error.mensagem === 'string'
+        ) {
+          return [error.mensagem];
+        }
+        return [];
+      })
+    : [];
+
+  return validationMessages.length > 0
+    ? validationMessages.join('\n')
+    : `A solicitação falhou (HTTP ${status}).`;
+}
+
 async function request<T>(
   path: string,
   options: RequestOptions = {},
@@ -169,20 +199,16 @@ async function request<T>(
   }
 
   if (!response.ok) {
+    const message = getApiErrorMessage(payload, response.status);
+
     if (response.status === 401 && token && typeof window !== 'undefined') {
       window.dispatchEvent(
-        new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { token } }),
+        new CustomEvent(SESSION_EXPIRED_EVENT, {
+          detail: { token, message },
+        }),
       );
     }
 
-    const data =
-      typeof payload === 'object' && payload !== null
-        ? (payload as Record<string, unknown>)
-        : {};
-    const message =
-      (typeof data.mensagem === 'string' && data.mensagem) ||
-      (typeof data.message === 'string' && data.message) ||
-      `A solicitação falhou (HTTP ${response.status}).`;
     throw new ApiError(message, response.status);
   }
 
