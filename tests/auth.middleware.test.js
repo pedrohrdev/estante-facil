@@ -32,7 +32,7 @@ test('rejects a token when the user credential version has changed', async (t) =
         }
     });
 
-    mockUserLookup(t, { id: 'employee-id', perfil: 'funcionario', tokenVersion: 1 });
+    mockUserLookup(t, { id: 'employee-id', perfil: 'funcionario', ativo: true, tokenVersion: 1 });
     const token = jwt.sign(
         { id: 'employee-id', perfil: 'funcionario', tokenVersion: 0 },
         JWT_SECRET_FOR_TESTS
@@ -57,7 +57,7 @@ test('authenticates a token when its credential version matches the user', async
         }
     });
 
-    mockUserLookup(t, { id: 'employee-id', perfil: 'funcionario', tokenVersion: 2 });
+    mockUserLookup(t, { id: 'employee-id', perfil: 'funcionario', ativo: true, tokenVersion: 2 });
     const token = jwt.sign(
         { id: 'employee-id', perfil: 'cliente', tokenVersion: 2 },
         JWT_SECRET_FOR_TESTS
@@ -71,6 +71,32 @@ test('authenticates a token when its credential version matches the user', async
 
     assert.equal(nextError, undefined);
     assert.deepEqual(request.user, { id: 'employee-id', perfil: 'funcionario' });
+});
+
+test('rejects a token when the account is inactive', async (t) => {
+    const previousSecret = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = JWT_SECRET_FOR_TESTS;
+    t.after(() => {
+        if (previousSecret === undefined) {
+            delete process.env.JWT_SECRET;
+        } else {
+            process.env.JWT_SECRET = previousSecret;
+        }
+    });
+
+    mockUserLookup(t, { id: 'employee-id', perfil: 'funcionario', ativo: false, tokenVersion: 0 });
+    const token = jwt.sign(
+        { id: 'employee-id', perfil: 'funcionario', tokenVersion: 0 },
+        JWT_SECRET_FOR_TESTS
+    );
+    let nextError;
+
+    await autenticar(createRequest(token), {}, (error) => {
+        nextError = error;
+    });
+
+    assert.equal(nextError?.status, 401);
+    assert.equal(nextError?.message, 'Esta conta está desativada.');
 });
 
 test('increments the token version when the employee email changes', async (t) => {

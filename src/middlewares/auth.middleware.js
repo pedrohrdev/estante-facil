@@ -32,7 +32,15 @@ export async function autenticar(req, res, next) {
     try {
         const usuario = await User.findById(payload.id).select('+tokenVersion');
 
-        if (!usuario || (usuario.tokenVersion ?? 0) !== payload.tokenVersion) {
+        if (!usuario) {
+            return next(new NaoAutorizado('Sua sessão foi encerrada. Entre novamente.'));
+        }
+
+        if (usuario.ativo === false) {
+            return next(new NaoAutorizado('Esta conta está desativada.'));
+        }
+
+        if ((usuario.tokenVersion ?? 0) !== payload.tokenVersion) {
             return next(new NaoAutorizado('Sua sessão foi encerrada. Entre novamente.'));
         }
 
