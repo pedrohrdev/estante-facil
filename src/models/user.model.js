@@ -23,8 +23,12 @@ const userSchema = new mongoose.Schema(
         },
         perfil: {
             type: String,
-            enum: ['cliente', 'funcionario', 'admin'],
+            enum: ['cliente', 'funcionario', 'admin', 'dono'],
             default: 'cliente'
+        },
+        ativo: {
+            type: Boolean,
+            default: true
         }
     },
     {
