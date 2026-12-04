@@ -29,6 +29,12 @@ const userSchema = new mongoose.Schema(
         ativo: {
             type: Boolean,
             default: true
+        },
+        tokenVersion: {
+            type: Number,
+            default: 0,
+            min: 0,
+            select: false
         }
     },
     {

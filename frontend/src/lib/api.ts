@@ -138,6 +138,8 @@ export class ApiError extends Error {
   }
 }
 
+export const SESSION_EXPIRED_EVENT = 'estante:session-expired';
+
 async function request<T>(
   path: string,
   options: RequestOptions = {},
@@ -167,6 +169,12 @@ async function request<T>(
   }
 
   if (!response.ok) {
+    if (response.status === 401 && token && typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { token } }),
+      );
+    }
+
     const data =
       typeof payload === 'object' && payload !== null
         ? (payload as Record<string, unknown>)

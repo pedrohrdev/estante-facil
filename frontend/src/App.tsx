@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight, BookOpen, ClipboardList, LogOut, Search, ShoppingBag, SlidersHorizontal, UserPlus } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { BookCard } from './components/BookCard';
@@ -12,6 +12,7 @@ import {
   calculateCart,
   createOrder,
   listBooks,
+  SESSION_EXPIRED_EVENT,
   type Book,
   type CartCalculation,
   type SortField,
@@ -67,6 +68,7 @@ function readCart(): CartLine[] {
 function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem('estante-token'));
   const [email, setEmail] = useState(() => sessionStorage.getItem('estante-email') ?? '');
+  const [authNotice, setAuthNotice] = useState('');
   const [profile, setProfile] = useState<UserProfile | null>(() => {
     const savedToken = sessionStorage.getItem('estante-token');
     return savedToken ? profileFromToken(savedToken) : null;
@@ -115,6 +117,21 @@ function App() {
     cart.length > 0 &&
     Boolean(token) &&
     (!currentCartCalculation || currentCartCalculation.loading);
+
+  const handleLogout = useCallback(() => {
+    sessionStorage.removeItem('estante-token');
+    sessionStorage.removeItem('estante-email');
+    setToken(null);
+    setEmail('');
+    setAuthNotice('');
+    setProfile(null);
+    setActiveView('catalog');
+    setBooks([]);
+    setCart([]);
+    setCategories([]);
+    setSearchDraft('');
+    setFilters({ search: '', category: '', sortBy: 'titulo', order: 'asc', page: 1 });
+  }, []);
 
   useEffect(() => {
     if (cart.length > 0) {
@@ -165,7 +182,7 @@ function App() {
       active = false;
       controller.abort();
     };
-  }, [token, profile, filters, reloadCount]);
+  }, [token, profile, filters, reloadCount, handleLogout]);
 
   useEffect(() => {
     if (!token || profile === 'dono' || cartItemsPayload.length === 0) return;
@@ -225,24 +242,26 @@ function App() {
     sessionStorage.setItem('estante-email', userEmail);
     setToken(newToken);
     setEmail(userEmail);
+    setAuthNotice('');
     const newProfile = profileFromToken(newToken);
     setProfile(newProfile);
     setActiveView(newProfile === 'dono' ? 'employees' : 'catalog');
   }
 
-  function handleLogout() {
-    sessionStorage.removeItem('estante-token');
-    sessionStorage.removeItem('estante-email');
-    setToken(null);
-    setEmail('');
-    setProfile(null);
-    setActiveView('catalog');
-    setBooks([]);
-    setCart([]);
-    setCategories([]);
-    setSearchDraft('');
-    setFilters({ search: '', category: '', sortBy: 'titulo', order: 'asc', page: 1 });
-  }
+  useEffect(() => {
+    function handleSessionExpired(event: Event) {
+      const expiredToken = (event as CustomEvent<{ token?: string }>).detail?.token;
+      if (!expiredToken || sessionStorage.getItem('estante-token') !== expiredToken) {
+        return;
+      }
+
+      handleLogout();
+      setAuthNotice('Sua sessão expirou ou deixou de ser válida. Entre novamente.');
+    }
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+  }, [handleLogout]);
 
   function addToCart(book: Book) {
     const currentQuantity = cart.find((line) => line.book._id === book._id)?.quantity ?? 0;
@@ -319,7 +338,7 @@ function App() {
   const cartCount = useMemo(() => cart.reduce((total, line) => total + line.quantity, 0), [cart]);
 
   if (!token) {
-    return <AuthScreen onLogin={handleLogin} />;
+    return <AuthScreen onLogin={handleLogin} notice={authNotice} />;
   }
 
   const allCategories = Array.from(new Set([...categories, ...books.map((book) => book.categoria)]));

@@ -1,8 +1,9 @@
 import jwt from 'jsonwebtoken';
+import User from '../models/user.model.js';
 import AcessoProibido from '../errors/AcessoProibido.js';
 import NaoAutorizado from '../errors/NaoAutorizado.js';
 
-export function autenticar(req, res, next) {
+export async function autenticar(req, res, next) {
 
     const { authorization } = req.headers;
 
@@ -12,17 +13,33 @@ export function autenticar(req, res, next) {
 
     const token = authorization.split(' ')[1];
 
+    let payload;
     try {
-
-        const payload = jwt.verify(token, process.env.JWT_SECRET);
-
-        req.user = { id: payload.id, perfil: payload.perfil };
-
-        return next();
-
-
+        payload = jwt.verify(token, process.env.JWT_SECRET);
     } catch {
-        return next(new NaoAutorizado('Token inválido ou expirado'))
+        return next(new NaoAutorizado('Token inválido ou expirado'));
+    }
+
+    if (
+        typeof payload !== 'object' ||
+        payload === null ||
+        typeof payload.id !== 'string' ||
+        !Number.isInteger(payload.tokenVersion)
+    ) {
+        return next(new NaoAutorizado('Sessão inválida. Entre novamente.'));
+    }
+
+    try {
+        const usuario = await User.findById(payload.id).select('+tokenVersion');
+
+        if (!usuario || (usuario.tokenVersion ?? 0) !== payload.tokenVersion) {
+            return next(new NaoAutorizado('Sua sessão foi encerrada. Entre novamente.'));
+        }
+
+        req.user = { id: usuario.id, perfil: usuario.perfil };
+        return next();
+    } catch (erro) {
+        return next(erro);
     }
 
 }

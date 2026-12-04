@@ -55,16 +55,29 @@ export async function listarFuncionariosService({ skip, limit, ordenacao }) {
 
 export async function atualizarFuncionarioService(id, { nome, email, senha }) {
 
-    const funcionario = await User.findById(id);
+    const funcionario = await User.findById(id).select('+tokenVersion');
 
     if (!funcionario) {
         throw new Error('Funcionário não encontrado.');
     }
 
-    // Atualizar os campos fornecidos
+    let credenciaisAlteradas = false;
+
     if (nome) funcionario.nome = nome;
-    if (email) funcionario.email = email;
-    if (senha) funcionario.senha = senha;
+    if (email) {
+        const emailNormalizado = email.trim().toLowerCase();
+        if (emailNormalizado !== funcionario.email) {
+            funcionario.email = emailNormalizado;
+            credenciaisAlteradas = true;
+        }
+    }
+    if (senha) {
+        funcionario.senha = senha;
+        credenciaisAlteradas = true;
+    }
+    if (credenciaisAlteradas) {
+        funcionario.tokenVersion = (funcionario.tokenVersion ?? 0) + 1;
+    }
 
     await funcionario.save();
 

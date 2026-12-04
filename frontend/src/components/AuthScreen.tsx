@@ -5,11 +5,12 @@ import { Brand } from './Brand';
 
 interface AuthScreenProps {
   onLogin: (token: string, email: string) => void;
+  notice?: string;
 }
 
 type AuthMode = 'login' | 'register';
 
-export function AuthScreen({ onLogin }: AuthScreenProps) {
+export function AuthScreen({ onLogin, notice }: AuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>('login');
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
@@ -154,6 +155,9 @@ export function AuthScreen({ onLogin }: AuthScreenProps) {
             </label>
 
             {error && <p className="form-feedback form-error" role="alert">{error}</p>}
+            {notice && mode === 'login' && (
+              <p className="form-feedback form-error" role="status">{notice}</p>
+            )}
             {success && <p className="form-feedback form-success" role="status">{success}</p>}
 
             <button type="submit" className="primary-button auth-submit" disabled={loading}>
