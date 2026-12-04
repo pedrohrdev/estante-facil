@@ -11,11 +11,13 @@ import {
   ShoppingBag,
   SlidersHorizontal,
   UserPlus,
+  Users,
 } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { BookCard } from './components/BookCard';
 import { Brand } from './components/Brand';
 import { CartDrawer } from './components/CartDrawer';
+import { CustomersPanel } from './components/CustomersPanel';
 import { EmployeesPanel } from './components/EmployeesPanel';
 import { InventoryPanel } from './components/InventoryPanel';
 import { OrdersPanel } from './components/OrdersPanel';
@@ -86,7 +88,7 @@ function App() {
     return savedToken ? profileFromToken(savedToken) : null;
   });
   const [activeView, setActiveView] = useState<
-    'catalog' | 'orders' | 'employees' | 'inventory'
+    'catalog' | 'orders' | 'employees' | 'inventory' | 'customers'
   >('catalog');
   const [catalogView, setCatalogView] = useState<'grid' | 'list'>('grid');
   const [ordersRefreshKey, setOrdersRefreshKey] = useState(0);
@@ -372,7 +374,9 @@ function App() {
           ? 'Funcionário'
           : 'Cliente';
   const currentViewTitle =
-    activeView === 'inventory'
+    activeView === 'customers'
+      ? 'Clientes'
+      : activeView === 'inventory'
       ? 'Estoque'
       : activeView === 'employees'
         ? 'Funcionários'
@@ -434,6 +438,15 @@ function App() {
               {!canManageInventory && (
                 <p className="sidebar-section-label sidebar-section-spaced">Gestão</p>
               )}
+              <button
+                type="button"
+                className={`sidebar-link ${activeView === 'customers' ? 'is-active' : ''}`}
+                onClick={() => setActiveView('customers')}
+                aria-current={activeView === 'customers' ? 'page' : undefined}
+              >
+                <Users size={17} aria-hidden="true" />
+                <span>Clientes</span>
+              </button>
               <button
                 type="button"
                 className={`sidebar-link ${activeView === 'employees' ? 'is-active' : ''}`}
@@ -519,6 +532,8 @@ function App() {
           />
         ) : activeView === 'employees' && canManageEmployees ? (
           <EmployeesPanel token={token} />
+        ) : activeView === 'customers' && canManageEmployees ? (
+          <CustomersPanel token={token} />
         ) : (
           <>
             <section className="catalog-intro" aria-labelledby="catalog-title">

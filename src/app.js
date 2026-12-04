@@ -7,6 +7,7 @@ import authRoutes from './routes/auth.routes.js';
 import carrinhoRoutes from './routes/carrinho.routes.js';
 import pedidoRoutes from './routes/pedido.routes.js';
 import funcionarioRoutes from './routes/funcionario.routes.js';
+import clienteRoutes from './routes/cliente.routes.js';
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.use(authRoutes);
 app.use(carrinhoRoutes);
 app.use(pedidoRoutes);
 app.use(funcionarioRoutes);
+app.use(clienteRoutes);
 
 app.use(manipuladorDeErros);
 

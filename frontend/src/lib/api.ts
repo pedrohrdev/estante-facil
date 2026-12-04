@@ -79,6 +79,27 @@ export interface Employee {
   perfil: 'funcionario';
 }
 
+export interface Customer {
+  _id: string;
+  nome: string;
+  email: string;
+  perfil: 'cliente';
+  ativo: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CustomersResponse {
+  message?: string;
+  clientes?: Customer[];
+  paginacao?: {
+    paginaAtual: number;
+    itensPorPagina: number;
+    totalClientes: number;
+    totalPaginas: number;
+  };
+}
+
 export interface EmployeesResponse {
   message: string;
   funcionarios: Employee[];
@@ -297,6 +318,60 @@ export function listEmployees(
     token,
     signal,
   });
+}
+
+export function listCustomers(
+  token: string,
+  filters: { page: number; limit: number; search: string },
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    page: String(filters.page),
+    limit: String(filters.limit),
+  });
+  if (filters.search) params.set('busca', filters.search);
+
+  return request<Customer[] | CustomersResponse>(`/clientes?${params.toString()}`, {
+    token,
+    signal,
+  });
+}
+
+export function getCustomer(token: string, customerId: string, signal?: AbortSignal) {
+  return request<Customer | { message?: string; cliente: Customer }>(
+    `/clientes/${encodeURIComponent(customerId)}`,
+    { token, signal },
+  );
+}
+
+export function updateCustomer(
+  token: string,
+  customerId: string,
+  customer: { nome: string; email: string },
+) {
+  return request<{ message: string; cliente: Customer }>(
+    `/clientes/${encodeURIComponent(customerId)}`,
+    {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify(customer),
+    },
+  );
+}
+
+export function setCustomerActive(
+  token: string,
+  customerId: string,
+  ativo: boolean,
+) {
+  return request<{ message: string; cliente?: Customer }>(
+    `/clientes/${encodeURIComponent(customerId)}/ativo`,
+    {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify({ ativo }),
+    },
+  );
 }
 
 export function listBooks(
