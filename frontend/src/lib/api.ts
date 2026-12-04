@@ -206,6 +206,21 @@ export function createEmployee(
   });
 }
 
+export function updateEmployee(
+  token: string,
+  employeeId: string,
+  employee: { nome: string; email: string; senha?: string },
+) {
+  return request<CreatedEmployeeResponse>(
+    `/funcionarios/${encodeURIComponent(employeeId)}`,
+    {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(employee),
+    },
+  );
+}
+
 export function listEmployees(
   token: string,
   filters: {

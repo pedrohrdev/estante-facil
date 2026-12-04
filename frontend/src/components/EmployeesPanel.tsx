@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, RefreshCw, UserPlus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, RefreshCw, UserPlus } from 'lucide-react';
 import { ApiError, createEmployee, listEmployees, type Employee } from '../lib/api';
+import { EmployeeEditForm } from './EmployeeEditForm';
 import './EmployeesPanel.css';
 
 const EMPLOYEE_PAGE_SIZE = 10;
@@ -26,6 +27,8 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
   const [sortBy, setSortBy] = useState<'nome' | 'email'>('nome');
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
   const [reloadCount, setReloadCount] = useState(0);
+  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+  const [updateMessage, setUpdateMessage] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -94,6 +97,13 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleEmployeeUpdated(message: string) {
+    setEditingEmployee(null);
+    setUpdateMessage(message);
+    setPage(1);
+    setReloadCount((current) => current + 1);
   }
 
   return (
@@ -243,6 +253,12 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
           </div>
         </header>
 
+        {updateMessage && (
+          <p className="form-feedback form-success employees-update-success" role="status">
+            {updateMessage}
+          </p>
+        )}
+
         {listError && (
           <div className="employees-list-error" role="alert">
             <p>{listError}</p>
@@ -261,12 +277,37 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
         ) : listError ? null : employees.length > 0 ? (
           <ul className="employees-list">
             {employees.map((employee) => (
-              <li className="employee-record" key={employee._id ?? employee.id ?? employee.email}>
-                <div className="employee-identity">
-                  <strong>{employee.nome}</strong>
-                  <span>{employee.email}</span>
+              <li className="employee-entry" key={employee._id ?? employee.id ?? employee.email}>
+                <div className="employee-record">
+                  <div className="employee-identity">
+                    <strong>{employee.nome}</strong>
+                    <span>{employee.email}</span>
+                  </div>
+                  <span className="employee-profile">Funcionário</span>
+                  <button
+                    type="button"
+                    className="employee-edit-trigger"
+                    onClick={() => {
+                      setEditingEmployee(employee);
+                      setUpdateMessage('');
+                    }}
+                    disabled={!employee._id && !employee.id}
+                    aria-label={`Editar ${employee.nome}`}
+                  >
+                    <Pencil size={15} aria-hidden="true" />
+                    <span>Editar</span>
+                  </button>
                 </div>
-                <span className="employee-profile">Funcionário</span>
+                {editingEmployee &&
+                  (editingEmployee._id ?? editingEmployee.id ?? editingEmployee.email) ===
+                    (employee._id ?? employee.id ?? employee.email) && (
+                    <EmployeeEditForm
+                      employee={employee}
+                      token={token}
+                      onCancel={() => setEditingEmployee(null)}
+                      onUpdated={handleEmployeeUpdated}
+                    />
+                  )}
               </li>
             ))}
           </ul>

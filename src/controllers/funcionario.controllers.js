@@ -1,4 +1,4 @@
-import { criarFuncionarioService, listarFuncionariosService } from '../service/funcionario.service.js';
+import { criarFuncionarioService, listarFuncionariosService, atualizarFuncionarioService } from '../service/funcionario.service.js';
 
 export async function criarFuncionarioController(req, res, next) {
 
@@ -46,10 +46,24 @@ export async function listarFuncionariosController(req, res, next) {
 
 };
 
-// export async function buscarFuncionarioController(req, res) {
+export async function atualizarFuncionarioController(req, res, next) {
 
-// };
+    try {
 
-// export async function atualizarFuncionarioController(req, res) {
+        const { id } = req.params;
+        const { nome, email, senha } = req.body;
 
-// }
+        const funcionarioAtualizado = await atualizarFuncionarioService(id, { nome, email, senha});
+
+        return res.status(200).json(
+            {
+                message: `O funcionário ${funcionarioAtualizado.nome} foi atualizado com sucesso!`,
+                funcionario: funcionarioAtualizado
+            }
+        )
+
+    } catch(erro) {
+        next(erro)
+    }
+
+}

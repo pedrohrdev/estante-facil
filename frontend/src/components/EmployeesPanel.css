@@ -204,13 +204,16 @@
   list-style: none;
 }
 
+.employee-entry {
+  border-bottom: 1px solid var(--line);
+}
+
 .employee-record {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   padding: 15px 4px;
-  border-bottom: 1px solid var(--line);
 }
 
 .employee-identity {
@@ -237,6 +240,76 @@
   color: #28523b;
   background: #eaf3ec;
   font-size: 10px;
+}
+
+.employee-edit-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--forest);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.employee-edit-trigger:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.employee-edit-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+  padding: 18px 16px 20px;
+  border-top: 1px solid var(--line);
+  background: #fafbf9;
+}
+
+.employee-edit-form .form-field {
+  margin: 10px 0;
+}
+
+.employee-edit-form .form-field span,
+.employee-edit-form .form-field small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.employee-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+
+.employee-edit-actions .primary-button {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 11px;
+}
+
+.employee-edit-cancel {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.employee-edit-cancel:disabled {
+  cursor: wait;
+}
+
+.employees-update-success {
+  margin-top: 0;
 }
 
 .employees-list-error {
@@ -371,5 +444,23 @@
 
   .employees-refresh {
     margin-left: auto;
+  }
+
+  .employee-record {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .employee-identity {
+    flex: 1 1 calc(100% - 90px);
+  }
+
+  .employee-edit-form {
+    grid-template-columns: 1fr;
+    padding: 14px 12px;
+  }
+
+  .employee-edit-actions {
+    grid-column: auto;
   }
 }
