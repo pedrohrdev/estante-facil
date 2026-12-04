@@ -73,12 +73,7 @@ function App() {
     const savedToken = sessionStorage.getItem('estante-token');
     return savedToken ? profileFromToken(savedToken) : null;
   });
-  const [activeView, setActiveView] = useState<'catalog' | 'orders' | 'employees'>(() => {
-    const savedToken = sessionStorage.getItem('estante-token');
-    return savedToken && profileFromToken(savedToken) === 'dono'
-      ? 'employees'
-      : 'catalog';
-  });
+  const [activeView, setActiveView] = useState<'catalog' | 'orders' | 'employees'>('catalog');
   const [ordersRefreshKey, setOrdersRefreshKey] = useState(0);
   const [books, setBooks] = useState<Book[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -142,7 +137,7 @@ function App() {
   }, [cart]);
 
   useEffect(() => {
-    if (!token || profile === 'dono') {
+    if (!token) {
       return;
     }
 
@@ -245,7 +240,7 @@ function App() {
     setAuthNotice('');
     const newProfile = profileFromToken(newToken);
     setProfile(newProfile);
-    setActiveView(newProfile === 'dono' ? 'employees' : 'catalog');
+    setActiveView('catalog');
   }
 
   useEffect(() => {
@@ -369,44 +364,83 @@ function App() {
           </nav>
         )}
         <div className="header-actions">
-          {profile !== 'dono' && (
+          {(profile === 'admin' || profile === 'dono') ? (
             <>
               <button
                 type="button"
                 className="orders-button"
-                onClick={() =>
-                  setActiveView((current) =>
-                    current === 'catalog' ? 'orders' : 'catalog',
-                  )
-                }
-                aria-label={
-                  activeView === 'orders'
-                    ? 'Voltar ao catálogo'
-                    : profile === 'cliente'
-                      ? 'Abrir meus pedidos'
-                      : 'Abrir pedidos'
-                }
-                title={
-                  activeView === 'orders'
-                    ? 'Voltar ao catálogo'
-                    : profile === 'cliente'
-                      ? 'Meus pedidos'
-                      : 'Pedidos'
-                }
+                onClick={() => setActiveView('catalog')}
+                aria-label="Abrir catálogo"
+                aria-current={activeView === 'catalog' ? 'page' : undefined}
+                title="Catálogo"
               >
-                {activeView === 'orders' ? (
-                  <BookOpen size={17} strokeWidth={1.7} aria-hidden="true" />
-                ) : (
-                  <ClipboardList size={17} strokeWidth={1.7} aria-hidden="true" />
-                )}
-                <span>
-                  {activeView === 'orders'
-                    ? 'Catálogo'
-                    : profile === 'cliente'
-                      ? 'Meus pedidos'
-                      : 'Pedidos'}
-                </span>
+                <BookOpen size={17} strokeWidth={1.7} aria-hidden="true" />
+                <span>Catálogo</span>
               </button>
+              <button
+                type="button"
+                className="orders-button"
+                onClick={() => setActiveView('employees')}
+                aria-label="Gerenciar funcionários"
+                aria-current={activeView === 'employees' ? 'page' : undefined}
+                title="Funcionários"
+              >
+                <UserPlus size={17} strokeWidth={1.7} aria-hidden="true" />
+                <span>Funcionários</span>
+              </button>
+              {profile === 'admin' && (
+                <button
+                  type="button"
+                  className="orders-button"
+                  onClick={() => setActiveView('orders')}
+                  aria-label="Abrir pedidos"
+                  aria-current={activeView === 'orders' ? 'page' : undefined}
+                  title="Pedidos"
+                >
+                  <ClipboardList size={17} strokeWidth={1.7} aria-hidden="true" />
+                  <span>Pedidos</span>
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              className="orders-button"
+              onClick={() =>
+                setActiveView((current) =>
+                  current === 'catalog' ? 'orders' : 'catalog',
+                )
+              }
+              aria-label={
+                activeView === 'orders'
+                  ? 'Voltar ao catálogo'
+                  : profile === 'cliente'
+                    ? 'Abrir meus pedidos'
+                    : 'Abrir pedidos'
+              }
+              title={
+                activeView === 'orders'
+                  ? 'Voltar ao catálogo'
+                  : profile === 'cliente'
+                    ? 'Meus pedidos'
+                    : 'Pedidos'
+              }
+            >
+              {activeView === 'orders' ? (
+                <BookOpen size={17} strokeWidth={1.7} aria-hidden="true" />
+              ) : (
+                <ClipboardList size={17} strokeWidth={1.7} aria-hidden="true" />
+              )}
+              <span>
+                {activeView === 'orders'
+                  ? 'Catálogo'
+                  : profile === 'cliente'
+                    ? 'Meus pedidos'
+                    : 'Pedidos'}
+              </span>
+            </button>
+          )}
+          {activeView === 'catalog' && (
               <button
                 type="button"
                 className="icon-button"
@@ -415,7 +449,9 @@ function App() {
               >
                 <Search size={20} strokeWidth={1.7} />
               </button>
-              <button
+          )}
+          {profile !== 'dono' && activeView === 'catalog' && (
+            <button
                 type="button"
                 className="bag-button"
                 onClick={() => setCartOpen(true)}
@@ -425,18 +461,6 @@ function App() {
                 <span>Sacola</span>
                 <span className="bag-count">{cartCount}</span>
               </button>
-            </>
-          )}
-          {profile === 'dono' && (
-            <button
-              type="button"
-              className="orders-button"
-              onClick={() => setActiveView('employees')}
-              aria-current={activeView === 'employees' ? 'page' : undefined}
-            >
-              <UserPlus size={17} strokeWidth={1.7} aria-hidden="true" />
-              <span>Funcionários</span>
-            </button>
           )}
           <button type="button" className="account-button" onClick={handleLogout}>
             <LogOut size={16} />
@@ -453,7 +477,7 @@ function App() {
             refreshKey={ordersRefreshKey}
             onBackToCatalog={() => setActiveView('catalog')}
           />
-        ) : activeView === 'employees' && profile === 'dono' ? (
+        ) : activeView === 'employees' && (profile === 'admin' || profile === 'dono') ? (
           <EmployeesPanel token={token} />
         ) : (
           <>
@@ -568,7 +592,13 @@ function App() {
         ) : books.length > 0 ? (
           <div className="book-grid">
             {books.map((book, index) => (
-              <BookCard key={book._id} book={book} index={index} onAdd={addToCart} />
+              <BookCard
+                key={book._id}
+                book={book}
+                index={index}
+                onAdd={addToCart}
+                canAddToCart={profile !== 'dono'}
+              />
             ))}
           </div>
         ) : !catalogError ? (

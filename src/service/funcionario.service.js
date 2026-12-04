@@ -88,4 +88,24 @@ export async function atualizarFuncionarioService(id, { nome, email, senha }) {
         perfil: funcionario.perfil
     };
 
-}
+};
+
+export async function deletarFuncionarioService(id) {
+
+    const funcionario = await User.findByIdAndDelete(id);
+
+    if (!funcionario) {
+        throw new Error('Funcionário não encontrado.');
+    }
+
+    return {
+        message: 'Funcionário deletado com sucesso!',
+        funcionario: {
+            id: funcionario.id,
+            nome: funcionario.nome,
+            email: funcionario.email,
+            perfil: funcionario.perfil
+        }
+    }
+
+};

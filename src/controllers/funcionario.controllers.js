@@ -1,4 +1,4 @@
-import { criarFuncionarioService, listarFuncionariosService, atualizarFuncionarioService } from '../service/funcionario.service.js';
+import { criarFuncionarioService, listarFuncionariosService, atualizarFuncionarioService, deletarFuncionarioService } from '../service/funcionario.service.js';
 
 export async function criarFuncionarioController(req, res, next) {
 
@@ -66,4 +66,24 @@ export async function atualizarFuncionarioController(req, res, next) {
         next(erro)
     }
 
-}
+};
+
+export async function deletarFuncionarioController(req, res, next) {
+
+    try {
+
+        const { id } = req.params;
+
+        await deletarFuncionarioService(id);
+
+        return res.status(200).json(
+            {
+                message: `O funcionário foi deletado com sucesso!`
+            }
+        )
+
+    } catch(erro) {
+        next(erro)
+    }
+
+};

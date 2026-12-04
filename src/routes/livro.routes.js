@@ -7,9 +7,9 @@ const router = express.Router();
 
 router.post('/livros', autenticar, autorizar('funcionario', 'admin'), criarLivroController);
 
-router.get('/livros', autenticar, autorizar('cliente', 'funcionario', 'admin'), listarLivrosController);
+router.get('/livros', autenticar, autorizar('cliente', 'funcionario', 'admin', 'dono'), listarLivrosController);
 
-router.get('/livros/:id', autenticar, autorizar('cliente', 'funcionario', 'admin'), buscarLivroPorIdController);
+router.get('/livros/:id', autenticar, autorizar('cliente', 'funcionario', 'admin', 'dono'), buscarLivroPorIdController);
 
 router.patch('/livros/:id', autenticar, autorizar('funcionario', 'admin'), atualizarLivroController);
 

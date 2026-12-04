@@ -229,6 +229,16 @@ export function updateEmployee(
   );
 }
 
+export function deleteEmployee(token: string, employeeId: string) {
+  return request<{ message: string }>(
+    `/funcionarios/${encodeURIComponent(employeeId)}`,
+    {
+      method: 'DELETE',
+      token,
+    },
+  );
+}
+
 export function listEmployees(
   token: string,
   filters: {

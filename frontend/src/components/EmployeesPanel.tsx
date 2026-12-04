@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, Pencil, RefreshCw, UserPlus } from 'lucide-react';
-import { ApiError, createEmployee, listEmployees, type Employee } from '../lib/api';
+import { ChevronLeft, ChevronRight, Pencil, RefreshCw, Trash2, UserPlus } from 'lucide-react';
+import { ApiError, createEmployee, deleteEmployee, listEmployees, type Employee } from '../lib/api';
 import { EmployeeEditForm } from './EmployeeEditForm';
 import './EmployeesPanel.css';
 
@@ -29,6 +29,10 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
   const [reloadCount, setReloadCount] = useState(0);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [updateMessage, setUpdateMessage] = useState('');
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleteMessage, setDeleteMessage] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -104,6 +108,42 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
     setUpdateMessage(message);
     setPage(1);
     setReloadCount((current) => current + 1);
+  }
+
+  async function handleDeleteEmployee(employee: Employee) {
+    const employeeId = employee._id ?? employee.id;
+    if (!employeeId) {
+      setDeleteError('Não foi possível identificar este funcionário para excluir.');
+      return;
+    }
+
+    setDeletingId(employeeId);
+    setDeleteError('');
+    setDeleteMessage('');
+
+    try {
+      const response = await deleteEmployee(token, employeeId);
+      setDeleteMessage(response.message);
+      setConfirmingDeleteId(null);
+      setEditingEmployee(null);
+      setTotalEmployees((current) => Math.max(0, current - 1));
+
+      if (employees.length === 1 && page > 1) {
+        setPage((current) => current - 1);
+      } else {
+        setReloadCount((current) => current + 1);
+      }
+    } catch (requestError) {
+      setDeleteError(
+        requestError instanceof ApiError
+          ? `${requestError.message} (HTTP ${requestError.status})`
+          : requestError instanceof Error
+            ? requestError.message
+            : 'Não foi possível excluir o funcionário.',
+      );
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   return (
@@ -258,6 +298,11 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
             {updateMessage}
           </p>
         )}
+        {deleteMessage && (
+          <p className="form-feedback form-success employees-update-success" role="status">
+            {deleteMessage}
+          </p>
+        )}
 
         {listError && (
           <div className="employees-list-error" role="alert">
@@ -284,20 +329,68 @@ export function EmployeesPanel({ token }: EmployeesPanelProps) {
                     <span>{employee.email}</span>
                   </div>
                   <span className="employee-profile">Funcionário</span>
-                  <button
-                    type="button"
-                    className="employee-edit-trigger"
-                    onClick={() => {
-                      setEditingEmployee(employee);
-                      setUpdateMessage('');
-                    }}
-                    disabled={!employee._id && !employee.id}
-                    aria-label={`Editar ${employee.nome}`}
-                  >
-                    <Pencil size={15} aria-hidden="true" />
-                    <span>Editar</span>
-                  </button>
+                  <div className="employee-actions">
+                    <button
+                      type="button"
+                      className="employee-edit-trigger"
+                      onClick={() => {
+                        setEditingEmployee(employee);
+                        setUpdateMessage('');
+                      }}
+                      disabled={!employee._id && !employee.id}
+                      aria-label={`Editar ${employee.nome}`}
+                    >
+                      <Pencil size={15} aria-hidden="true" />
+                      <span>Editar</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="employee-delete-trigger"
+                      onClick={() => {
+                        setConfirmingDeleteId(employee._id ?? employee.id ?? null);
+                        setDeleteError('');
+                        setDeleteMessage('');
+                        setEditingEmployee(null);
+                      }}
+                      disabled={!employee._id && !employee.id}
+                      aria-label={`Excluir ${employee.nome}`}
+                    >
+                      <Trash2 size={15} aria-hidden="true" />
+                      <span>Excluir</span>
+                    </button>
+                  </div>
                 </div>
+                {confirmingDeleteId === (employee._id ?? employee.id) && (
+                  <div className="employee-delete-confirm">
+                    <div>
+                      <strong>Excluir {employee.nome}?</strong>
+                      <p>Essa ação não pode ser desfeita.</p>
+                    </div>
+                    <div className="employee-delete-actions">
+                      <button
+                        type="button"
+                        className="employee-delete-cancel"
+                        onClick={() => setConfirmingDeleteId(null)}
+                        disabled={deletingId === confirmingDeleteId}
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        className="employee-delete-confirm-button"
+                        onClick={() => void handleDeleteEmployee(employee)}
+                        disabled={deletingId === confirmingDeleteId}
+                      >
+                        {deletingId === confirmingDeleteId ? 'Excluindo…' : 'Confirmar exclusão'}
+                      </button>
+                    </div>
+                    {deleteError && (
+                      <p className="employees-error form-feedback" role="alert">
+                        {deleteError}
+                      </p>
+                    )}
+                  </div>
+                )}
                 {editingEmployee &&
                   (editingEmployee._id ?? editingEmployee.id ?? editingEmployee.email) ===
                     (employee._id ?? employee.id ?? employee.email) && (
