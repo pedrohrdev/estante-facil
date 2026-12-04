@@ -18,6 +18,17 @@ export interface Book {
   estoque: number;
 }
 
+export interface InventoryBook {
+  _id: string;
+  titulo: string;
+  estoque: number;
+}
+
+export interface InventoryResponse {
+  message: string;
+  livro: InventoryBook;
+}
+
 export interface BooksResponse {
   message: string;
   livros: Book[];
@@ -311,6 +322,23 @@ export function listBooks(
   return request<BooksResponse>(`/livros?${params.toString()}`, {
     token,
     signal,
+  });
+}
+
+export function listInventory(token: string, signal?: AbortSignal) {
+  return request<InventoryBook[]>('/estoque', { token, signal });
+}
+
+export function adjustInventory(
+  token: string,
+  bookId: string,
+  quantity: number,
+  action: 'entry' | 'removal',
+) {
+  return request<InventoryResponse>(`/estoque/${encodeURIComponent(bookId)}`, {
+    method: action === 'entry' ? 'POST' : 'PATCH',
+    token,
+    body: JSON.stringify({ quantidade: quantity }),
   });
 }
 

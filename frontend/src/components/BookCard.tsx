@@ -28,7 +28,9 @@ export function BookCard({ book, index, onAdd, canAddToCart = true }: BookCardPr
           <div>
             <p className="book-price">{formatBookPrice(book)}</p>
             <p className={`stock-label ${book.estoque > 0 ? '' : 'stock-empty'}`}>
-              {book.estoque > 0 ? 'Em estoque' : 'Esgotado'}
+              {book.estoque > 0
+                ? `${book.estoque} ${book.estoque === 1 ? 'unidade' : 'unidades'}`
+                : 'Sem estoque'}
             </p>
           </div>
           {canAddToCart && (

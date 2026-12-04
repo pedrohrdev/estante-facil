@@ -543,3 +543,155 @@
     grid-column: auto;
   }
 }
+
+.employees-page {
+  padding-top: 30px;
+}
+
+.employees-heading {
+  padding: 0 0 21px;
+  border-bottom-color: #e8ebe8;
+}
+
+.employees-heading .eyebrow {
+  margin-bottom: 8px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.employees-heading h1 {
+  font-size: clamp(30px, 4vw, 38px);
+  letter-spacing: -0.055em;
+}
+
+.employees-heading h1 span,
+.orders-heading h1 span {
+  color: var(--forest);
+}
+
+.employees-heading > div > p:last-child {
+  margin-top: 7px;
+  font-size: 12px;
+}
+
+.employees-heading-mark {
+  width: 43px;
+  height: 43px;
+  border-radius: 6px;
+  background: #e8f0eb;
+}
+
+.employees-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.55fr);
+  gap: 25px;
+  padding-top: 20px;
+}
+
+.employees-form {
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(34 49 39 / 3%);
+}
+
+.employees-form-heading h2,
+.employees-note h2,
+.employees-list-heading h2,
+.employees-list-empty h3 {
+  font-family: var(--sans);
+  font-weight: 650;
+}
+
+.employees-form-heading h2 {
+  font-size: 16px;
+}
+
+.employees-form-heading p,
+.employees-note p {
+  font-size: 11px;
+}
+
+.employees-note {
+  padding: 8px 0;
+}
+
+.employees-note h2 {
+  font-size: 14px;
+}
+
+.employees-list-section {
+  padding: 0;
+  margin-top: 24px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+}
+
+.employees-list-heading {
+  align-items: center;
+  padding: 17px 18px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.employees-list-heading h2 {
+  font-size: 15px;
+}
+
+.employees-list-heading p {
+  font-size: 10px;
+}
+
+.employees-list-tools select,
+.employees-refresh,
+.employees-order {
+  min-height: 34px;
+  border-radius: 5px;
+  font-size: 10px;
+}
+
+.employees-list {
+  border-top: 0;
+}
+
+.employee-record {
+  padding: 13px 18px;
+}
+
+.employee-identity strong {
+  font-size: 12px;
+}
+
+.employee-identity span {
+  font-size: 10px;
+}
+
+.employee-profile {
+  border-radius: 4px;
+  font-size: 9px;
+}
+
+.employee-edit-trigger,
+.employee-delete-trigger {
+  min-height: 30px;
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.employee-edit-form {
+  background: #f8faf8;
+}
+
+.employees-pagination {
+  padding: 13px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.employees-pagination button {
+  border-radius: 5px;
+}
+
+@media (max-width: 760px) {
+  .employees-layout {
+    grid-template-columns: 1fr;
+  }
+}
