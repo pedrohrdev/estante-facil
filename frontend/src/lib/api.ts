@@ -56,9 +56,21 @@ export interface CreatedOrder {
   total: number;
 }
 
-export type UserProfile = 'cliente' | 'funcionario' | 'admin';
+export type UserProfile = 'cliente' | 'funcionario' | 'admin' | 'dono';
 export type OrderStatus =
   'pendente' | 'pago' | 'enviado' | 'entregue' | 'cancelado';
+
+export interface Employee {
+  id: string;
+  nome: string;
+  email: string;
+  perfil: 'funcionario';
+}
+
+export interface CreatedEmployeeResponse {
+  message: string;
+  funcionario: Employee;
+}
 
 export interface OrderItem {
   livro: string;
@@ -168,6 +180,17 @@ export function register(nome: string, email: string, senha: string) {
   return request<{ message: string }>('/auth/register', {
     method: 'POST',
     body: JSON.stringify({ nome, email, senha }),
+  });
+}
+
+export function createEmployee(
+  token: string,
+  employee: { nome: string; email: string; senha: string },
+) {
+  return request<CreatedEmployeeResponse>('/funcionarios', {
+    method: 'POST',
+    token,
+    body: JSON.stringify(employee),
   });
 }
 

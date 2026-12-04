@@ -1,0 +1,29 @@
+import User from '../models/user.model.js';
+import RecursoJaCadastrado from '../errors/RecursoJaCadastrado.js';
+
+export default async function criarFuncionarioService({ nome, email, senha, perfil }) {
+    
+    // Precisamos retornar o perfil de funcionario como funcionario, mesmo que o usuario tente criar um funcionario com perfil de admin ou dono.
+    perfil = 'funcionario';
+
+    // Email ja existe?
+    const emailJaCadastrado = await User.findOne({ email: email});
+
+    if(emailJaCadastrado) {
+        throw new RecursoJaCadastrado('O e-mail informado ja está em uso.');
+    }
+
+    const funcionarioCriado = await User.create(
+        {
+            nome, email, senha, perfil: perfil
+        }
+    );
+
+    return {
+        id: funcionarioCriado.id,
+        nome: funcionarioCriado.nome,
+        email: funcionarioCriado.email,
+        perfil: funcionarioCriado.perfil   
+    }
+
+}

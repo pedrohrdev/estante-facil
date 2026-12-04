@@ -1,7 +1,12 @@
 import type { UserProfile } from './api';
 
 function isUserProfile(value: unknown): value is UserProfile {
-  return value === 'cliente' || value === 'funcionario' || value === 'admin';
+  return (
+    value === 'cliente' ||
+    value === 'funcionario' ||
+    value === 'admin' ||
+    value === 'dono'
+  );
 }
 
 export function profileFromToken(token: string): UserProfile | null {

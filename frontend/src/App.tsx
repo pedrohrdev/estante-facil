@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowUpRight, BookOpen, ClipboardList, LogOut, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ClipboardList, LogOut, Search, ShoppingBag, SlidersHorizontal, UserPlus } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { BookCard } from './components/BookCard';
 import { Brand } from './components/Brand';
 import { CartDrawer } from './components/CartDrawer';
+import { EmployeesPanel } from './components/EmployeesPanel';
 import { OrdersPanel } from './components/OrdersPanel';
 import { profileFromToken } from './lib/auth';
 import {
@@ -70,7 +71,12 @@ function App() {
     const savedToken = sessionStorage.getItem('estante-token');
     return savedToken ? profileFromToken(savedToken) : null;
   });
-  const [activeView, setActiveView] = useState<'catalog' | 'orders'>('catalog');
+  const [activeView, setActiveView] = useState<'catalog' | 'orders' | 'employees'>(() => {
+    const savedToken = sessionStorage.getItem('estante-token');
+    return savedToken && profileFromToken(savedToken) === 'dono'
+      ? 'employees'
+      : 'catalog';
+  });
   const [ordersRefreshKey, setOrdersRefreshKey] = useState(0);
   const [books, setBooks] = useState<Book[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -119,7 +125,7 @@ function App() {
   }, [cart]);
 
   useEffect(() => {
-    if (!token) {
+    if (!token || profile === 'dono') {
       return;
     }
 
@@ -159,10 +165,10 @@ function App() {
       active = false;
       controller.abort();
     };
-  }, [token, filters, reloadCount]);
+  }, [token, profile, filters, reloadCount]);
 
   useEffect(() => {
-    if (!token || cartItemsPayload.length === 0) return;
+    if (!token || profile === 'dono' || cartItemsPayload.length === 0) return;
 
     const controller = new AbortController();
     let active = true;
@@ -194,7 +200,7 @@ function App() {
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [cartItemsPayload, cartCalculationKey, token]);
+  }, [cartItemsPayload, cartCalculationKey, profile, token]);
 
   useEffect(() => {
     if (!notice) return;
@@ -219,7 +225,9 @@ function App() {
     sessionStorage.setItem('estante-email', userEmail);
     setToken(newToken);
     setEmail(userEmail);
-    setProfile(profileFromToken(newToken));
+    const newProfile = profileFromToken(newToken);
+    setProfile(newProfile);
+    setActiveView(newProfile === 'dono' ? 'employees' : 'catalog');
   }
 
   function handleLogout() {
@@ -342,60 +350,75 @@ function App() {
           </nav>
         )}
         <div className="header-actions">
-          <button
-            type="button"
-            className="orders-button"
-            onClick={() =>
-              setActiveView((current) =>
-                current === 'catalog' ? 'orders' : 'catalog',
-              )
-            }
-            aria-label={
-              activeView === 'orders'
-                ? 'Voltar ao catálogo'
-                : profile === 'cliente'
-                  ? 'Abrir meus pedidos'
-                  : 'Abrir pedidos'
-            }
-            title={
-              activeView === 'orders'
-                ? 'Voltar ao catálogo'
-                : profile === 'cliente'
-                  ? 'Meus pedidos'
-                  : 'Pedidos'
-            }
-          >
-            {activeView === 'orders' ? (
-              <BookOpen size={17} strokeWidth={1.7} aria-hidden="true" />
-            ) : (
-              <ClipboardList size={17} strokeWidth={1.7} aria-hidden="true" />
-            )}
-            <span>
-              {activeView === 'orders'
-                ? 'Catálogo'
-                : profile === 'cliente'
-                  ? 'Meus pedidos'
-                  : 'Pedidos'}
-            </span>
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Ir para busca"
-            onClick={() => searchInputRef.current?.focus()}
-          >
-            <Search size={20} strokeWidth={1.7} />
-          </button>
-          <button
-            type="button"
-            className="bag-button"
-            onClick={() => setCartOpen(true)}
-            aria-label={`Abrir sacola, ${cartCount} ${cartCount === 1 ? 'item' : 'itens'}`}
-          >
-            <ShoppingBag size={19} strokeWidth={1.7} />
-            <span>Sacola</span>
-            <span className="bag-count">{cartCount}</span>
-          </button>
+          {profile !== 'dono' && (
+            <>
+              <button
+                type="button"
+                className="orders-button"
+                onClick={() =>
+                  setActiveView((current) =>
+                    current === 'catalog' ? 'orders' : 'catalog',
+                  )
+                }
+                aria-label={
+                  activeView === 'orders'
+                    ? 'Voltar ao catálogo'
+                    : profile === 'cliente'
+                      ? 'Abrir meus pedidos'
+                      : 'Abrir pedidos'
+                }
+                title={
+                  activeView === 'orders'
+                    ? 'Voltar ao catálogo'
+                    : profile === 'cliente'
+                      ? 'Meus pedidos'
+                      : 'Pedidos'
+                }
+              >
+                {activeView === 'orders' ? (
+                  <BookOpen size={17} strokeWidth={1.7} aria-hidden="true" />
+                ) : (
+                  <ClipboardList size={17} strokeWidth={1.7} aria-hidden="true" />
+                )}
+                <span>
+                  {activeView === 'orders'
+                    ? 'Catálogo'
+                    : profile === 'cliente'
+                      ? 'Meus pedidos'
+                      : 'Pedidos'}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Ir para busca"
+                onClick={() => searchInputRef.current?.focus()}
+              >
+                <Search size={20} strokeWidth={1.7} />
+              </button>
+              <button
+                type="button"
+                className="bag-button"
+                onClick={() => setCartOpen(true)}
+                aria-label={`Abrir sacola, ${cartCount} ${cartCount === 1 ? 'item' : 'itens'}`}
+              >
+                <ShoppingBag size={19} strokeWidth={1.7} />
+                <span>Sacola</span>
+                <span className="bag-count">{cartCount}</span>
+              </button>
+            </>
+          )}
+          {profile === 'dono' && (
+            <button
+              type="button"
+              className="orders-button"
+              onClick={() => setActiveView('employees')}
+              aria-current={activeView === 'employees' ? 'page' : undefined}
+            >
+              <UserPlus size={17} strokeWidth={1.7} aria-hidden="true" />
+              <span>Funcionários</span>
+            </button>
+          )}
           <button type="button" className="account-button" onClick={handleLogout}>
             <LogOut size={16} />
             <span>Sair</span>
@@ -411,6 +434,8 @@ function App() {
             refreshKey={ordersRefreshKey}
             onBackToCatalog={() => setActiveView('catalog')}
           />
+        ) : activeView === 'employees' && profile === 'dono' ? (
+          <EmployeesPanel token={token} />
         ) : (
           <>
         <section className="catalog-intro" aria-labelledby="catalog-title">
@@ -577,17 +602,19 @@ function App() {
 
       {notice && <div className="toast" role="status">{notice}</div>}
 
-      <CartDrawer
-        isOpen={cartOpen}
-        items={cart}
-        calculation={cartCalculation}
-        calculationError={cartCalculationError}
-        calculating={calculatingCart}
-        onClose={() => setCartOpen(false)}
-        onUpdateQuantity={updateQuantity}
-        onRemove={(bookId) => setCart((current) => current.filter((line) => line.book._id !== bookId))}
-        onCheckout={submitOrder}
-      />
+      {profile !== 'dono' && (
+        <CartDrawer
+          isOpen={cartOpen}
+          items={cart}
+          calculation={cartCalculation}
+          calculationError={cartCalculationError}
+          calculating={calculatingCart}
+          onClose={() => setCartOpen(false)}
+          onUpdateQuantity={updateQuantity}
+          onRemove={(bookId) => setCart((current) => current.filter((line) => line.book._id !== bookId))}
+          onCheckout={submitOrder}
+        />
+      )}
     </div>
   );
 }

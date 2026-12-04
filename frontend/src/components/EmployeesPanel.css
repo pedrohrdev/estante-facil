@@ -1,0 +1,170 @@
+.employees-page {
+  padding: 38px 0 64px;
+}
+
+.employees-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 34px 0 30px;
+  border-bottom: 1px solid var(--line);
+}
+
+.employees-heading .eyebrow {
+  margin-bottom: 14px;
+}
+
+.employees-heading h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(42px, 6vw, 68px);
+  font-weight: 700;
+  letter-spacing: -0.07em;
+  line-height: 1;
+}
+
+.employees-heading h1 span {
+  color: var(--forest);
+}
+
+.employees-heading > div > p:last-child {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.employees-heading-mark {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  margin-bottom: 4px;
+  color: var(--forest);
+  border: 1px solid #cfdad1;
+}
+
+.employees-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.6fr);
+  align-items: start;
+  gap: 44px;
+  padding-top: 30px;
+}
+
+.employees-form {
+  max-width: 660px;
+  padding: 25px 28px 28px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+.employees-form-heading {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.employees-form-heading h2,
+.employees-note h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 400;
+}
+
+.employees-form-heading p,
+.employees-note p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.employees-form .form-field {
+  margin: 18px 0;
+}
+
+.employees-error {
+  color: #853b3b;
+  background: #fbefed;
+}
+
+.employees-success > p {
+  margin: 0;
+}
+
+.employees-success dl {
+  display: grid;
+  gap: 9px;
+  padding-top: 12px;
+  margin: 12px 0 0;
+  border-top: 1px solid #c9ddcd;
+}
+
+.employees-success dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 11px;
+}
+
+.employees-success dt {
+  color: #4a6651;
+}
+
+.employees-success dd {
+  margin: 0;
+  color: #28523b;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.employees-submit {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.employees-note {
+  padding: 7px 0;
+}
+
+.employees-note h2 {
+  font-size: 20px;
+}
+
+.employees-note p + p {
+  margin-top: 14px;
+}
+
+@media (max-width: 760px) {
+  .employees-page {
+    padding-top: 28px;
+  }
+
+  .employees-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .employees-form {
+    max-width: none;
+    padding: 22px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .employees-heading {
+    padding: 28px 0 24px;
+  }
+
+  .employees-heading-mark {
+    width: 44px;
+    height: 44px;
+  }
+
+  .employees-heading h1 {
+    font-size: 42px;
+  }
+}
